@@ -22,12 +22,12 @@ export interface PresetCity {
 }
 
 export const MINAS_PRESET_CITIES: PresetCity[] = [
+  { name: 'Rio de Janeiro', region: 'RJ', lat: -22.9068, lon: -43.1729 },
+  { name: 'Belo Horizonte', region: 'MG', lat: -19.9167, lon: -43.9345 },
   { name: 'Ouro Preto', region: 'MG', lat: -20.3856, lon: -43.5036 },
   { name: 'Mariana', region: 'MG', lat: -20.3778, lon: -43.4161 },
   { name: 'Itabirito', region: 'MG', lat: -20.2528, lon: -43.8014 },
-  { name: 'Belo Horizonte', region: 'MG', lat: -19.9167, lon: -43.9345 },
-  { name: 'Conselheiro Lafaiete', region: 'MG', lat: -20.6594, lon: -43.7867 },
-  { name: 'Ouro Branco', region: 'MG', lat: -20.5208, lon: -43.6922 },
+  { name: 'São Paulo', region: 'SP', lat: -23.5505, lon: -46.6333 },
 ];
 
 const DEFAULT_CITY = MINAS_PRESET_CITIES[0];
@@ -111,8 +111,29 @@ async function fetchIpLocation(): Promise<{ lat: number; lon: number; city: stri
   }
 }
 
+export function formatCurrentDateTimePt(date: Date = new Date()): {
+  formattedDate: string;
+  formattedTime: string;
+} {
+  const rawDate = new Intl.DateTimeFormat('pt-BR', {
+    weekday: 'long',
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric',
+  }).format(date);
+  const formattedTime = new Intl.DateTimeFormat('pt-BR', {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  }).format(date);
+  return {
+    formattedDate: rawDate.charAt(0).toUpperCase() + rawDate.slice(1),
+    formattedTime,
+  };
+}
+
 export function useLocalWeather() {
-  const [now, setNow] = useState<Date>(() => new Date());
   const [weather, setWeather] = useState<WeatherState>({
     temperature: null,
     apparentTemperature: null,
@@ -126,13 +147,6 @@ export function useLocalWeather() {
     source: 'fallback',
     loading: true,
   });
-
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      setNow(new Date());
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, []);
 
   const loadForCoords = useCallback(
     async (
@@ -210,24 +224,7 @@ export function useLocalWeather() {
     return () => window.clearInterval(refresh);
   }, [detectLocation]);
 
-  const formattedDate = new Intl.DateTimeFormat('pt-BR', {
-    weekday: 'long',
-    day: '2-digit',
-    month: 'long',
-    year: 'numeric',
-  }).format(now);
-
-  const formattedTime = new Intl.DateTimeFormat('pt-BR', {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false,
-  }).format(now);
-
   return {
-    now,
-    formattedDate: formattedDate.charAt(0).toUpperCase() + formattedDate.slice(1),
-    formattedTime,
     weather,
     detectLocation,
     selectCity,

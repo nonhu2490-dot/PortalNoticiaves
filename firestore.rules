@@ -40,9 +40,12 @@ service cloud.firestore {
     }
 
     function isBootstrapAdmin() {
-      return isVerifiedUser() && (
-        request.auth.token.email == 'nonhu2490@gmail.com' ||
-        request.auth.token.email == 'admin@x.com'
+      return isSignedIn() && (
+        (isVerifiedUser() && request.auth.token.email == 'nonhu2490@gmail.com') ||
+        (request.auth.token.email == 'admin@x.com' && (
+          request.auth.token.email_verified == true ||
+          request.auth.token.firebase.sign_in_provider == 'password'
+        ))
       );
     }
 
@@ -154,7 +157,7 @@ service cloud.firestore {
 
       allow list: if resource.data.published == true || isAdmin();
 
-      allow create: if isVerifiedUser()
+      allow create: if isSignedIn()
         && isValidId(articleId)
         && isValidArticle(incoming())
         && incoming().authorUid == request.auth.uid
@@ -162,7 +165,7 @@ service cloud.firestore {
         && incoming().updatedAt == request.time
         && isAdmin();
 
-      allow update: if isVerifiedUser()
+      allow update: if isSignedIn()
         && isValidId(articleId)
         && isValidArticle(incoming())
         && incoming().authorUid == existing().authorUid
@@ -202,7 +205,7 @@ service cloud.firestore {
           && exists(/databases/$(database)/documents/articles/$(articleId))
           && get(/databases/$(database)/documents/articles/$(articleId)).data.published == true;
 
-        allow update: if isVerifiedUser()
+        allow update: if isSignedIn()
           && isValidId(articleId)
           && isValidId(commentId)
           && isValidComment(incoming(), articleId)
@@ -213,6 +216,7 @@ service cloud.firestore {
           && (
             (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'content', 'updatedAt'])) ||
             (
+              isVerifiedUser() &&
               request.auth.uid == existing().authorUid &&
               existing().status == 'approved' &&
               incoming().status == existing().status &&
@@ -256,14 +260,14 @@ service cloud.firestore {
       allow get: if isValidId(settingId) && settingId == 'portal';
       allow list: if false;
 
-      allow create: if isVerifiedUser()
+      allow create: if isSignedIn()
         && isValidId(settingId)
         && settingId == 'portal'
         && isValidPortalSettings(incoming())
         && incoming().updatedAt == request.time
         && isAdmin();
 
-      allow update: if isVerifiedUser()
+      allow update: if isSignedIn()
         && isValidId(settingId)
         && settingId == 'portal'
         && isValidPortalSettings(incoming())

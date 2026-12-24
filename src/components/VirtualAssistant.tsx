@@ -1,6 +1,6 @@
 import { Send, X } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import type { WeatherState } from '../hooks/useLocalWeather';
+import { formatCurrentDateTimePt, type WeatherState } from '../hooks/useLocalWeather';
 import {
   PORTAL_NAME,
   PORTAL_TAGLINE,
@@ -28,8 +28,6 @@ interface ChatMessage {
 interface VirtualAssistantProps {
   articles: Article[];
   weather: WeatherState;
-  formattedDate: string;
-  formattedTime: string;
   settings: PortalSettings;
   onOpenArticle: (article: Article) => void;
   onSelectCategory: (category: ArticleCategory | 'Capa') => void;
@@ -61,8 +59,6 @@ function buildWhatsAppHref(rawNumber: string): string | null {
 export function VirtualAssistant({
   articles,
   weather,
-  formattedDate,
-  formattedTime,
   settings,
   onOpenArticle,
   onSelectCategory,
@@ -116,6 +112,7 @@ export function VirtualAssistant({
       q.includes('data') ||
       q.includes('dia e hoje')
     ) {
+      const { formattedDate, formattedTime } = formatCurrentDateTimePt();
       const cityLabel = weather.region ? `${weather.city}, ${weather.region}` : weather.city;
       const tempText =
         weather.temperature !== null

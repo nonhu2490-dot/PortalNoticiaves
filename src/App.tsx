@@ -33,7 +33,7 @@ const DEFAULT_SETTINGS: PortalSettings = {
 
 function PortalShell() {
   const { isAdmin } = useAuth();
-  const { formattedDate, formattedTime, weather, detectLocation, selectCity } = useLocalWeather();
+  const { weather, detectLocation, selectCity } = useLocalWeather();
 
   const [view, setView] = useState<ViewMode>('portal');
   const [activeCategory, setActiveCategory] = useState<ArticleCategory | 'Capa'>('Capa');
@@ -119,8 +119,6 @@ function PortalShell() {
   return (
     <div className="min-h-screen flex flex-col bg-paper text-ink">
       <WeatherClockRibbon
-        formattedDate={formattedDate}
-        formattedTime={formattedTime}
         weather={weather}
         editionLabel={settings.editionLabel}
         onRefreshLocation={() => {
@@ -208,8 +206,6 @@ function PortalShell() {
       <VirtualAssistant
         articles={articles}
         weather={weather}
-        formattedDate={formattedDate}
-        formattedTime={formattedTime}
         settings={settings}
         onOpenArticle={openArticle}
         onSelectCategory={handleSelectSection}

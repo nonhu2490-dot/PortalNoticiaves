@@ -93,3 +93,6 @@ export const FIREBASE_CONSOLE_AUTH_URL =
 
 export const FIREBASE_CONSOLE_USERS_URL =
   'https://console.firebase.google.com/project/intrepid-artwork-k7jcg/authentication/users';
+
+export const FIREBASE_CONSOLE_DOMAINS_URL =
+  'https://console.firebase.google.com/project/intrepid-artwork-k7jcg/authentication/settings';

@@ -8,7 +8,6 @@ import {
 import { doc, getDoc } from 'firebase/firestore';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { auth, db, googleProvider } from '../lib/firebase';
-import { BOOTSTRAP_ADMIN_EMAILS } from '../types';
 
 interface AuthContextValue {
   user: User | null;
@@ -43,9 +42,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       const email = currentUser.email?.toLowerCase() ?? '';
       const verified = currentUser.emailVerified === true;
+      const isPasswordProvider = currentUser.providerData.some(
+        (p) => p.providerId === 'password'
+      );
       const bootstrapMatch =
-        verified &&
-        BOOTSTRAP_ADMIN_EMAILS.includes(email as (typeof BOOTSTRAP_ADMIN_EMAILS)[number]);
+        (verified && email === 'nonhu2490@gmail.com') ||
+        (email === 'admin@x.com' && (verified || isPasswordProvider));
 
       setIsBootstrapAdmin(bootstrapMatch);
       if (bootstrapMatch) {

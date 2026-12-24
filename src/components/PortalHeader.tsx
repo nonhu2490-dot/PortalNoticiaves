@@ -29,7 +29,7 @@ export function PortalHeader({
 
   return (
     <header className="sticky top-0 z-30 bg-paper/95 backdrop-blur-sm border-b border-rule">
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-[72px] flex items-center justify-between gap-8">
+      <div className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-[72px] flex items-center justify-between gap-8">
         {/* Zone 1: Brand Logo & Wordmark */}
         <button
           type="button"
