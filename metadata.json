@@ -1,0 +1,6 @@
+{
+  "name": "Jornal Geraes",
+  "description": "Portal de notícias de Minas Gerais com cobertura regional, política, cultura, esportes, oportunidades, clima local em tempo real, comentários e painel administrativo.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

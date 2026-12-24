@@ -1,0 +1,284 @@
+{
+  "entities": {
+    "Article": {
+      "title": "Article",
+      "description": "Notícia ou reportagem editorial publicada no portal Noticiáveis.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 180,
+          "description": "Título principal / manchete da notícia."
+        },
+        "subtitle": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 320,
+          "description": "Linha-fina / resumo editorial."
+        },
+        "content": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 30000,
+          "description": "Corpo completo da reportagem."
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Cidades",
+            "Política",
+            "Cultura",
+            "Esportes",
+            "Economia",
+            "Oportunidades",
+            "Geral"
+          ],
+          "description": "Editoria da reportagem."
+        },
+        "city": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80,
+          "description": "Município ou região de referência."
+        },
+        "imageUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1000,
+          "description": "URL da fotografia principal."
+        },
+        "imageCaption": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 240,
+          "description": "Legenda ou crédito fotográfico."
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Nome do jornalista ou redação responsável."
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID Firebase Auth do autor/admin que publicou."
+        },
+        "featured": {
+          "type": "boolean",
+          "description": "Define se a notícia aparece em destaque principal na capa."
+        },
+        "published": {
+          "type": "boolean",
+          "description": "Define se a notícia está visível publicamente (true) ou rascunho (false)."
+        },
+        "readTimeMinutes": {
+          "type": "number",
+          "description": "Tempo estimado de leitura em minutos (1 a 60)."
+        },
+        "viewsCount": {
+          "type": "number",
+          "description": "Contador opcional de visualizações."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp do servidor na criação."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp do servidor na última atualização."
+        }
+      },
+      "required": [
+        "title",
+        "subtitle",
+        "content",
+        "category",
+        "city",
+        "imageUrl",
+        "imageCaption",
+        "authorName",
+        "authorUid",
+        "featured",
+        "published",
+        "readTimeMinutes",
+        "viewsCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Comment": {
+      "title": "Comment",
+      "description": "Comentário de um leitor autenticado em uma notícia.",
+      "type": "object",
+      "properties": {
+        "articleId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ID do artigo pai."
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Nome exibido do leitor."
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID Firebase Auth do autor do comentário."
+        },
+        "content": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 1500,
+          "description": "Texto do comentário do leitor."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["approved", "hidden"],
+          "description": "Status de moderação do comentário."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp do servidor na criação."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp do servidor na última atualização."
+        }
+      },
+      "required": [
+        "articleId",
+        "authorName",
+        "authorUid",
+        "content",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminMember": {
+      "title": "AdminMember",
+      "description": "Registro de administrador autorizado (isolado para proteção de PII).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID Firebase Auth do administrador."
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 150,
+          "description": "E-mail do administrador (acesso restrito ao próprio titular ou super-admin)."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Papel RBAC permitido."
+        },
+        "addedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID do admin que concedeu acesso."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp do servidor na criação."
+        }
+      },
+      "required": ["uid", "email", "role", "addedBy", "createdAt"]
+    },
+    "PortalSettings": {
+      "title": "PortalSettings",
+      "description": "Configuração editorial global exibida no topo do portal.",
+      "type": "object",
+      "properties": {
+        "breakingBannerActive": {
+          "type": "boolean",
+          "description": "Ativa ou desativa a faixa de plantão / urgente."
+        },
+        "breakingBannerText": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200,
+          "description": "Texto curto da faixa de plantão."
+        },
+        "breakingArticleId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128,
+          "description": "ID opcional do artigo vinculado ao plantão."
+        },
+        "editionLabel": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80,
+          "description": "Rótulo da edição exibido no cabeçalho editorial."
+        },
+        "whatsappNumber": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 40,
+          "description": "Número de WhatsApp oficial do portal."
+        },
+        "contactEmail": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 150,
+          "description": "E-mail oficial de contato da redação."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp do servidor na última atualização."
+        }
+      },
+      "required": [
+        "breakingBannerActive",
+        "breakingBannerText",
+        "breakingArticleId",
+        "editionLabel",
+        "whatsappNumber",
+        "contactEmail",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/articles/{articleId}": {
+      "schema": { "$ref": "#/entities/Article" },
+      "description": "Coleção principal de notícias e reportagens do portal Noticiáveis."
+    },
+    "/articles/{articleId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/Comment" },
+      "description": "Subcoleção de comentários dos leitores em cada reportagem."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminMember" },
+      "description": "Controle RBAC de administradores com isolamento de e-mail."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/PortalSettings" },
+      "description": "Configuração global do plantão e rótulo da edição."
+    }
+  }
+}

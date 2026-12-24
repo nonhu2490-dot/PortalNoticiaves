@@ -1,0 +1,281 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Global Hardened Helpers
+    // -------------------------------------------------------------------------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidOptionalUrl(url) {
+      return url is string && url.size() <= 1000 && (
+        url.size() == 0 ||
+        url.matches('^https://.*') ||
+        url.matches('^http://.*') ||
+        url.matches('^/src/assets/images/.*')
+      );
+    }
+
+    function isBootstrapAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'nonhu2490@gmail.com' ||
+        request.auth.token.email == 'admin@x.com'
+      );
+    }
+
+    function isAdmin() {
+      return isBootstrapAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidCategory(category) {
+      return category in [
+        'Cidades',
+        'Política',
+        'Cultura',
+        'Esportes',
+        'Economia',
+        'Oportunidades',
+        'Geral'
+      ];
+    }
+
+    // -------------------------------------------------------------------------
+    // Standalone Validation Blueprints (synchronized with firebase-blueprint.json)
+    // -------------------------------------------------------------------------
+    function isValidArticle(data) {
+      return data.keys().hasAll([
+        'title', 'subtitle', 'content', 'category', 'city',
+        'imageUrl', 'imageCaption', 'authorName', 'authorUid',
+        'featured', 'published', 'readTimeMinutes', 'viewsCount',
+        'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'title', 'subtitle', 'content', 'category', 'city',
+        'imageUrl', 'imageCaption', 'authorName', 'authorUid',
+        'featured', 'published', 'readTimeMinutes', 'viewsCount',
+        'createdAt', 'updatedAt'
+      ])
+      && data.title is string && data.title.size() >= 3 && data.title.size() <= 180
+      && data.subtitle is string && data.subtitle.size() <= 320
+      && data.content is string && data.content.size() >= 10 && data.content.size() <= 30000
+      && data.category is string && isValidCategory(data.category)
+      && data.city is string && data.city.size() <= 80
+      && isValidOptionalUrl(data.imageUrl)
+      && data.imageCaption is string && data.imageCaption.size() <= 240
+      && data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 100
+      && isValidId(data.authorUid)
+      && data.featured is bool
+      && data.published is bool
+      && data.readTimeMinutes is number && data.readTimeMinutes >= 1 && data.readTimeMinutes <= 60
+      && data.viewsCount is number && data.viewsCount >= 0 && data.viewsCount <= 100000000
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidComment(data, articleId) {
+      return data.keys().hasAll([
+        'articleId', 'authorName', 'authorUid', 'content',
+        'status', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'articleId', 'authorName', 'authorUid', 'content',
+        'status', 'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.articleId) && data.articleId == articleId
+      && data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 80
+      && isValidId(data.authorUid)
+      && data.content is string && data.content.size() >= 3 && data.content.size() <= 1500
+      && data.status in ['approved', 'hidden']
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminMember(data, adminUid) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'addedBy', 'createdAt'])
+      && data.keys().hasOnly(['uid', 'email', 'role', 'addedBy', 'createdAt'])
+      && isValidId(data.uid) && data.uid == adminUid
+      && data.email is string && data.email.size() >= 3 && data.email.size() <= 150
+      && data.role == 'admin'
+      && isValidId(data.addedBy)
+      && data.createdAt is timestamp;
+    }
+
+    function isValidPortalSettings(data) {
+      return data.keys().hasAll([
+        'breakingBannerActive', 'breakingBannerText',
+        'breakingArticleId', 'editionLabel', 'whatsappNumber',
+        'contactEmail', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'breakingBannerActive', 'breakingBannerText',
+        'breakingArticleId', 'editionLabel', 'whatsappNumber',
+        'contactEmail', 'updatedAt'
+      ])
+      && data.breakingBannerActive is bool
+      && data.breakingBannerText is string && data.breakingBannerText.size() <= 200
+      && data.breakingArticleId is string && data.breakingArticleId.size() <= 128
+      && (data.breakingArticleId.size() == 0 || isValidId(data.breakingArticleId))
+      && data.editionLabel is string && data.editionLabel.size() <= 80
+      && data.whatsappNumber is string && data.whatsappNumber.size() <= 40
+      && data.contactEmail is string && data.contactEmail.size() <= 150
+      && data.updatedAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: /articles/{articleId}
+    // -------------------------------------------------------------------------
+    match /articles/{articleId} {
+      allow get: if isValidId(articleId) && (
+        resource.data.published == true || isAdmin()
+      );
+
+      allow list: if resource.data.published == true || isAdmin();
+
+      allow create: if isVerifiedUser()
+        && isValidId(articleId)
+        && isValidArticle(incoming())
+        && incoming().authorUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isVerifiedUser()
+        && isValidId(articleId)
+        && isValidArticle(incoming())
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'subtitle', 'content', 'category', 'city',
+          'imageUrl', 'imageCaption', 'authorName', 'featured',
+          'published', 'readTimeMinutes', 'viewsCount', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(articleId) && isAdmin();
+
+      // -----------------------------------------------------------------------
+      // Subcollection: /articles/{articleId}/comments/{commentId}
+      // -----------------------------------------------------------------------
+      match /comments/{commentId} {
+        allow get: if isValidId(articleId) && isValidId(commentId) && (
+          resource.data.status == 'approved' ||
+          (isSignedIn() && resource.data.authorUid == request.auth.uid) ||
+          isAdmin()
+        );
+
+        allow list: if resource.data.status == 'approved' ||
+          (isSignedIn() && resource.data.authorUid == request.auth.uid) ||
+          isAdmin();
+
+        allow create: if isVerifiedUser()
+          && isValidId(articleId)
+          && isValidId(commentId)
+          && isValidComment(incoming(), articleId)
+          && incoming().authorUid == request.auth.uid
+          && incoming().status == 'approved'
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/articles/$(articleId))
+          && get(/databases/$(database)/documents/articles/$(articleId)).data.published == true;
+
+        allow update: if isVerifiedUser()
+          && isValidId(articleId)
+          && isValidId(commentId)
+          && isValidComment(incoming(), articleId)
+          && incoming().articleId == existing().articleId
+          && incoming().authorUid == existing().authorUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'content', 'updatedAt'])) ||
+            (
+              request.auth.uid == existing().authorUid &&
+              existing().status == 'approved' &&
+              incoming().status == existing().status &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['content', 'updatedAt'])
+            )
+          );
+
+        allow delete: if isValidId(articleId) && isValidId(commentId) && (
+          isAdmin() ||
+          (isVerifiedUser() && resource.data.authorUid == request.auth.uid)
+        );
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: /admins/{adminUid} (Strict PII Isolation)
+    // -------------------------------------------------------------------------
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && (
+        (isVerifiedUser() && request.auth.uid == adminUid) ||
+        isBootstrapAdmin()
+      );
+
+      allow list: if isBootstrapAdmin();
+
+      allow create: if isBootstrapAdmin()
+        && isValidId(adminUid)
+        && isValidAdminMember(incoming(), adminUid)
+        && incoming().addedBy == request.auth.uid
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+
+      allow delete: if isBootstrapAdmin() && isValidId(adminUid);
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: /settings/{settingId}
+    // -------------------------------------------------------------------------
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'portal';
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidId(settingId)
+        && settingId == 'portal'
+        && isValidPortalSettings(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isVerifiedUser()
+        && isValidId(settingId)
+        && settingId == 'portal'
+        && isValidPortalSettings(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'breakingBannerActive', 'breakingBannerText',
+          'breakingArticleId', 'editionLabel', 'whatsappNumber',
+          'contactEmail', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+  }
+}

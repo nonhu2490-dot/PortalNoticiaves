@@ -1,0 +1,69 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif-display: "Playfair Display", Georgia, "Times New Roman", serif;
+  --font-serif-body: "Lora", Georgia, "Times New Roman", serif;
+  --font-sans-ui: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+
+  --color-paper: #FAF9F6;
+  --color-paper-surface: #FFFFFF;
+  --color-paper-muted: #F2EFEA;
+  --color-rule: #E3DFD7;
+  --color-rule-strong: #C9C3B8;
+  --color-ink: #141413;
+  --color-ink-secondary: #4A4742;
+  --color-ink-muted: #66625B;
+  --color-crimson: #B8121B;
+  --color-crimson-hover: #910D14;
+  --color-lapis: #1B365D;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans-ui);
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    margin: 0;
+  }
+
+  h1, h2, h3, .font-editorial-display {
+    font-family: var(--font-serif-display);
+    text-wrap: balance;
+  }
+
+  .font-editorial-body {
+    font-family: var(--font-serif-body);
+  }
+
+  .font-ui {
+    font-family: var(--font-sans-ui);
+  }
+}
+
+.article-dropcap::first-letter {
+  font-family: var(--font-serif-display);
+  font-weight: 700;
+  float: left;
+  font-size: 3.6rem;
+  line-height: 0.82;
+  padding-right: 0.55rem;
+  padding-top: 0.25rem;
+  color: var(--color-crimson);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
